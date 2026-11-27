@@ -5,8 +5,10 @@
 
     python simulator/modbus_sim.py --name ARM-01 --port 5021
 
-지원 기능: 0x03 (Read Holding Registers)
-그 외 기능 코드는 예외 응답 0x01(ILLEGAL FUNCTION), 범위 밖 주소는 0x02(ILLEGAL DATA ADDRESS)
+지원 기능: 0x03 (Read Holding Registers), 0x06 (Write Single Register), 0x10 (Write Multiple Registers)
+그 외 기능 코드는 예외 응답 0x01(ILLEGAL FUNCTION), 범위 밖·쓰기 불가 주소는 0x02(ILLEGAL DATA ADDRESS),
+값이 범위 밖이면 0x03(ILLEGAL DATA VALUE), 인터록이 거절하면 0x04(SLAVE DEVICE FAILURE, 이유는 레지스터 13).
+쓸 수 있는 주소는 10(명령) 11(속도) 12(모드) 14(하트비트)뿐이고 0~9는 읽기 전용이다. docs/CSHARP_PLAN.md 참고.
 
 통신 장애 주입 (수집 서버의 재접속·타임아웃·오류 처리를 시험하기 위함)
   --delay-ms N       응답을 N ms 늦춘다
@@ -50,7 +52,9 @@ def build_response(tid: int, unit: int, pdu: bytes) -> bytes:
     return struct.pack(">HHHB", tid, 0, len(pdu) + 1, unit) + pdu
 
 
-def handle_pdu(pdu: bytes, regs: list[int]) -> bytes:
+def handle_pdu(pdu: bytes, regs: list[int], sim: RobotSim | None = None) -> bytes:
+    """요청 하나를 처리해 응답 PDU를 만든다. 쓰기(0x06, 0x10)는 sim이 있을 때만 가능하다
+    (sim이 없으면 읽기 전용이라 쓰기 기능은 예외 0x01)."""
     func = pdu[0]
     if func == 0x03 and len(pdu) == 5:
         addr, qty = struct.unpack(">HH", pdu[1:5])
@@ -58,6 +62,25 @@ def handle_pdu(pdu: bytes, regs: list[int]) -> bytes:
             return bytes([func | 0x80, 0x02])
         values = regs[addr:addr + qty]
         return bytes([func, qty * 2]) + b"".join(struct.pack(">H", v) for v in values)
+    if func == 0x06 and len(pdu) == 5 and sim is not None:
+        addr, value = struct.unpack(">HH", pdu[1:5])
+        exc = sim.write_register(addr, value)
+        return bytes([func | 0x80, exc]) if exc else pdu          # 성공하면 요청을 그대로 돌려준다
+    if func == 0x10 and sim is not None and len(pdu) >= 6:
+        addr, qty, nbytes = struct.unpack(">HHB", pdu[1:6])
+        if qty < 1 or qty > 123 or nbytes != qty * 2 or len(pdu) != 6 + nbytes:
+            return bytes([func | 0x80, 0x03])
+        values = struct.unpack(">" + "H" * qty, pdu[6:])
+        # 먼저 전부 모양만 검사해서, 잘못된 요청이 일부만 적용되는 일을 막는다.
+        for i, v in enumerate(values):
+            exc = sim.check_write(addr + i, v)
+            if exc:
+                return bytes([func | 0x80, exc])
+        for i, v in enumerate(values):            # 상태 때문에 거절되면 거기서 멈춘다 (앞 값은 이미 적용됨)
+            exc = sim.write_register(addr + i, v)
+            if exc:
+                return bytes([func | 0x80, exc])
+        return bytes([func]) + struct.pack(">HH", addr, qty)
     return bytes([func | 0x80, 0x01])
 
 
@@ -120,9 +143,10 @@ class SimServer:
                     pass
 
     # ------------------------------------------------------------------
-    def _snapshot(self) -> list[int]:
+    def _handle(self, pdu: bytes) -> bytes:
+        # 읽기와 쓰기가 틱 갱신과 섞이지 않도록 한 번에 잠근다
         with self._lock:
-            return self.sim.registers()
+            return handle_pdu(pdu, self.sim.all_registers(), self.sim)
 
     def _tick_loop(self) -> None:
         last = time.monotonic()
@@ -175,7 +199,7 @@ class SimServer:
                     conn.sendall(struct.pack(">HHHB", tid, 0x1234, 3, unit) + b"\x00\x00")
                     continue
 
-                conn.sendall(build_response(tid, unit, handle_pdu(pdu, self._snapshot())))
+                conn.sendall(build_response(tid, unit, self._handle(pdu)))
         except (ConnectionError, OSError):
             pass
         finally:

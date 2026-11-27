@@ -164,7 +164,7 @@ class ClientTest(SimTestCase):
         await client.connect()
         self.addAsyncCleanup(client.close)
         with self.assertRaises(ModbusExceptionResponse) as ctx:
-            await client.read_holding_registers(5, 10)           # 범위 밖
+            await client.read_holding_registers(10, 10)          # 범위 밖 (레지스터는 0~14)
         self.assertEqual(ctx.exception.code, 2)
         self.assertTrue(client.connected)                        # 연결은 그대로
         self.assertEqual(len(await client.read_holding_registers(0, 3)), 3)

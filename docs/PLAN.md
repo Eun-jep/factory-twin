@@ -92,7 +92,7 @@ python -m collector.tools events / samples ARM-01
 python -m collector.tools alarms --detail   # 알람 내용을 줄 아래에 함께 표시
 python -m collector --web-port 8080         # 웹 화면 포트 바꾸기 (기본 8000), --no-web 이면 끔
 # 웹 화면: 수집기를 켠 뒤 브라우저에서 http://127.0.0.1:8000/ 을 연다
-python -m unittest discover -s tests -v     # Python 시험 308개 (Node 시험, 시험 도구 시험 포함 실행)
+python -m unittest discover -s tests -v     # Python 시험 363개 (Node 시험, 시험 도구 시험 포함 실행)
 node --test "tests/js/*.test.mjs"           # JS 시험 76개만 따로 (폴더가 아니라 파일 패턴을 줘야 함)
 ```
 
@@ -110,7 +110,9 @@ node --test "tests/js/*.test.mjs"           # JS 시험 76개만 따로 (폴더�
 | 8 | 마지막 사이클 시간 | 0.1초 |
 | 9 | 컨베이어 속도 | mm/s (이상 시 0) |
 
-지원 기능 0x03만 지원. 그 외 기능은 예외 0x01, 범위 밖 주소는 예외 0x02.
+지원 기능 0x03(읽기). 그 외 기능은 예외 0x01, 범위 밖 주소는 예외 0x02.
+**제어 레지스터 10~15와 쓰기 기능(0x06, 0x10)은 C# 운전 화면용 확장이다** — 레지스터 정의·인터록 규칙·거절 사유 코드는 `docs/CSHARP_PLAN.md`.
+수집기는 0~9만 읽으므로 영향이 없고, 0~9는 읽기 전용이다.
 
 ## 로봇 사이클 (시뮬레이터 동작)
 대기 → 접근(1.5s) → 집기(0.8s) → 이동(2.0s) → 놓기(0.8s) → 복귀(1.5s), 한 사이클 약 6.6초.

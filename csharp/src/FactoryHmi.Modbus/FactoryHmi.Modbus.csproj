@@ -1,0 +1,12 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Modbus TCP 마스터 (외부 패키지 없이 소켓으로 직접 구현) + 설비 제어 계층 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>FactoryHmi.Modbus</RootNamespace>
+  </PropertyGroup>
+
+</Project>

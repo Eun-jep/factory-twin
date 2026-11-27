@@ -12,6 +12,10 @@ web_backup/
 archive/**/obj/
 archive/**/bin/
 
+# C# 운전 화면(csharp/)의 빌드 산출물
+csharp/**/obj/
+csharp/**/bin/
+
 # 편집기·운영체제가 만드는 파일
 .vscode/
 .idea/

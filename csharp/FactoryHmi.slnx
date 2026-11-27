@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FactoryHmi.App/FactoryHmi.App.csproj" />
+    <Project Path="src/FactoryHmi.Modbus/FactoryHmi.Modbus.csproj" />
+    <Project Path="src/FactoryHmi.Operations/FactoryHmi.Operations.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FactoryHmi.Modbus.Tests/FactoryHmi.Modbus.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/FactoryHmi.Measure/FactoryHmi.Measure.csproj" />
+  </Folder>
+</Solution>

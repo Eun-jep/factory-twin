@@ -263,7 +263,7 @@ class ClientExchangeTest(unittest.IsolatedAsyncioTestCase):
     async def test_exception_response_is_recorded_with_bytes(self):
         client = await self.client_for()
         with self.assertRaises(ModbusError):
-            await client.read_holding_registers(5, 10)                       # 범위 밖
+            await client.read_holding_registers(10, 10)                      # 범위 밖 (레지스터는 0~14)
         ex = client.last_failed_exchange
         self.assertIn("예외 응답", ex.error)
         self.assertEqual(len(ex.response), 9)                                # 헤더 7 + 예외 2

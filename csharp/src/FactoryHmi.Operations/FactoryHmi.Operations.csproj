@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 운전 화면 뒤의 로직: 설비별 읽기 루프, 명령 실행, 표시 상태 계산. 화면(WPF)에 의존하지 않아 시험할 수 있다 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>FactoryHmi.Operations</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FactoryHmi.Modbus\FactoryHmi.Modbus.csproj" />
+  </ItemGroup>
+
+</Project>

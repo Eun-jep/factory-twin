@@ -167,7 +167,7 @@ class ModbusServerTest(unittest.TestCase):
 
     def test_out_of_range_address_returns_exception_02(self):
         self.start()
-        request(self.sock, 1, struct.pack(">BHH", 3, 5, 10))
+        request(self.sock, 1, struct.pack(">BHH", 3, 10, 10))     # 레지스터는 0~14라 10~19는 범위 밖
         _, _, pdu = read_response(self.sock)
         self.assertEqual(pdu, bytes([0x83, 0x02]))
 
@@ -183,9 +183,9 @@ class ModbusServerTest(unittest.TestCase):
 
     def test_unsupported_function_returns_exception_01(self):
         self.start()
-        request(self.sock, 1, struct.pack(">BHH", 0x06, 0, 1))
+        request(self.sock, 1, struct.pack(">BHH", 0x05, 0, 0xFF00))   # 코일 쓰기는 지원하지 않는다
         _, _, pdu = read_response(self.sock)
-        self.assertEqual(pdu, bytes([0x86, 0x01]))
+        self.assertEqual(pdu, bytes([0x85, 0x01]))
 
     def test_garbage_fault_injection(self):
         self.start(Faults(garbage_every=2))
